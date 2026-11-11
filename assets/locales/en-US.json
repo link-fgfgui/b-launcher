@@ -1231,6 +1231,8 @@
   "ui.downloads.catalog.install_all": "Install All ({0})",
   "ui.downloads.catalog.no_results": "No matching results",
   "ui.downloads.catalog.pick_source": "Select at least one source above",
+  "ui.downloads.catalog.plugin_loading": "Reading the list sent by the extension",
+  "ui.downloads.catalog.plugin_no_results": "None of the projects sent by the extension were found",
   "ui.downloads.catalog.total_one": "{0} result",
   "ui.downloads.catalog.total_other": "{0} results",
   "ui.downloads.changelog.show_more": "Show More",

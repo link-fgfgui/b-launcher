@@ -9,6 +9,7 @@
 #include "ui/imgui/screens/shell/Page.h"
 #include "ui/imgui/screens/shell/Textures.h"
 #include "app/downloads/CurseForge.h"
+#include "app/downloads/PluginFeed.h"
 #include "app/instances/Instances.h"
 #include "app/system/Catalog.h"
 #include "app/system/Config.h"
@@ -680,6 +681,9 @@ namespace DownloadsScreen {
         }
         bool covered = NewUi::overlayCoversMouse();
         followPending();
+        // The browser extension delivers to the mod page alone, and only while its side panel is drawn.
+        PluginFeed::shown(!detailShown() && detail::state.side == detail::Side::Catalog &&
+                          detail::state.query.kind == detail::Kind::Mod);
         if (detailShown()) {
             UiState::remove("downloads#side");
         } else {

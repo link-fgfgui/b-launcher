@@ -5,6 +5,7 @@
 #include "ui/imgui/screens/shell/Page.h"
 #include "app/downloads/ModNames.h"
 #include "app/downloads/Modrinth.h"
+#include "app/downloads/PluginFeed.h"
 #include "app/downloads/ProjectInstaller.h"
 #include "app/instances/Instances.h"
 #include "app/instances/ModManager.h"
@@ -229,6 +230,13 @@ namespace DownloadsScreen::detail {
                     },
                     x, y, 168.0f);
         }
+
+        // The search fields that decide which results a search stands for; the page does not count.
+        bool sameSearch(const Addons::Query& a, const Addons::Query& b) {
+            return a.kind == b.kind && a.text == b.text && a.gameVersion == b.gameVersion && a.loaders == b.loaders &&
+                    a.categories == b.categories && a.curseCategories == b.curseCategories && a.client == b.client &&
+                    a.server == b.server && a.openSource == b.openSource && a.sort == b.sort;
+        }
     }
 
     bool projectRow(const std::string& id, const Addons::Hit& hit, Kind kind, Source from, float x, float y, float w,
@@ -320,9 +328,22 @@ namespace DownloadsScreen::detail {
     void resultsView(bool covered) {
         followTyping();
         std::vector<Source> sources = chosenSources();
+        bool feedKind = state.query.kind == Kind::Mod;
+        if (feedKind && state.feedRevision != PluginFeed::revision()) {
+            state.feedRevision = PluginFeed::revision();
+            state.feedQuery = state.query;
+            state.feedSources = state.chosen;
+            state.shown = ProjectBrowser::Merged();
+        }
+        // A list the extension sent stands for the search it arrived on; any change to that search leaves it.
+        bool feeding =
+                feedKind && PluginFeed::active() && sameSearch(state.feedQuery, state.query) && state.feedSources == state.chosen;
+        if (feedKind && PluginFeed::active() && !feeding) {
+            PluginFeed::clear();
+        }
         Addons::Query base = state.query;
         bool translating = false;
-        if (ModNames::applies(state.query.kind)) {
+        if (!feeding && ModNames::applies(state.query.kind)) {
             ModNames::Rewrite rewrite = ModNames::rewrite(state.query.text);
             translating = rewrite.waiting;
             base.text = rewrite.text;
@@ -334,7 +355,17 @@ namespace DownloadsScreen::detail {
         float listBottom = pagesY - 8.0f;
 
         ProjectBrowser::Merged merged;
-        if (!sources.empty()) {
+        if (feeding) {
+            merged.status = PluginFeed::loading() ? Addons::Status::Loading : Addons::Status::Ready;
+            for (const auto& item : PluginFeed::items()) {
+                ProjectBrowser::MergedHit row;
+                row.hit = item.second;
+                row.primary = item.first;
+                row.found.push_back(ProjectBrowser::Found{item.first, item.second});
+                merged.hits.push_back(std::move(row));
+            }
+            merged.total = (int) merged.hits.size();
+        } else if (!sources.empty()) {
             std::vector<std::pair<Source, const Addons::Results*>> lists;
             for (Source from : sources) {
                 lists.push_back({from, &Addons::search(from, queryFor(from, base))});
@@ -342,28 +373,29 @@ namespace DownloadsScreen::detail {
             merged = ProjectBrowser::merge(lists);
         }
         bool named = true;
-        if (merged.status == Addons::Status::Ready && ModNames::applies(state.query.kind) && !ModNames::original()) {
+        if (!feeding && merged.status == Addons::Status::Ready && ModNames::applies(state.query.kind) &&
+            !ModNames::original()) {
             std::vector<Addons::Hit> hits;
             for (const ProjectBrowser::MergedHit& row : merged.hits) {
                 hits.push_back(row.hit);
             }
             named = ModNames::resolved(hits);
         }
-        bool ready = merged.status == Addons::Status::Ready && named && !translating;
+        bool ready = merged.status == Addons::Status::Ready && (feeding || (named && !translating));
         if (ready) {
             state.shown = merged;
         }
         bool loading = merged.status != Addons::Status::Failed &&
-                (merged.status != Addons::Status::Ready || !named || translating);
+                (merged.status != Addons::Status::Ready || (!feeding && (!named || translating)));
 
         filters(y, state.shown.total, !state.shown.hits.empty() || ready, covered);
 
-        if (sources.empty()) {
+        if (sources.empty() && !feeding) {
             message(std::string(I18n::tr("ui.downloads.catalog.pick_source")), UiTheme::textMuted(), listTop,
                     listBottom, false);
             return;
         }
-        if (merged.status == Addons::Status::Failed) {
+        if (!feeding && merged.status == Addons::Status::Failed) {
             message(I18n::trf("ui.downloads.search_failed", merged.error), UiTheme::danger(), listTop, listBottom,
                     false);
             std::string retry = std::string(I18n::tr("common.retry"));
@@ -378,11 +410,12 @@ namespace DownloadsScreen::detail {
         }
         if (state.shown.hits.empty()) {
             if (loading) {
-                message(std::string(I18n::tr("ui.downloads.searching")), UiTheme::textMuted(), listTop, listBottom,
-                        true);
+                message(std::string(I18n::tr(feeding ? "ui.downloads.catalog.plugin_loading" : "ui.downloads.searching")),
+                        UiTheme::textMuted(), listTop, listBottom, true);
             } else {
-                message(std::string(I18n::tr("ui.downloads.catalog.no_results")), UiTheme::textMuted(), listTop,
-                        listBottom, false);
+                message(std::string(I18n::tr(
+                                feeding ? "ui.downloads.catalog.plugin_no_results" : "ui.downloads.catalog.no_results")),
+                        UiTheme::textMuted(), listTop, listBottom, false);
             }
             return;
         }
