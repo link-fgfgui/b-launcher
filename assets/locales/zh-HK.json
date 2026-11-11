@@ -1241,6 +1241,8 @@
   "ui.downloads.catalog.install_all": "全部安裝（{0} 個）",
   "ui.downloads.catalog.no_results": "找不到符合條件的內容",
   "ui.downloads.catalog.pick_source": "請在上方選擇至少一個來源",
+  "ui.downloads.catalog.plugin_loading": "正在讀取外掛傳送的內容",
+  "ui.downloads.catalog.plugin_no_results": "外掛傳送的專案都沒找到",
   "ui.downloads.catalog.total_one": "共 {0} 個",
   "ui.downloads.catalog.total_other": "共 {0} 個",
   "ui.downloads.changelog.show_more": "顯示更多",
