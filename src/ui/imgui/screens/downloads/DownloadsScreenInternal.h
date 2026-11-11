@@ -90,6 +90,10 @@ namespace DownloadsScreen::detail {
         bool started = false;
         bool followed = false;
         ProjectBrowser::Merged shown;
+        // The search the list the browser extension sent belongs to, and the revision it was received at.
+        Addons::Query feedQuery;
+        std::vector<std::string> feedSources;
+        unsigned feedRevision = 0;
         std::vector<std::string> chosen = {"Modrinth", "CurseForge"};
         bool sourcesRestored = false;
         std::vector<Route> routes;

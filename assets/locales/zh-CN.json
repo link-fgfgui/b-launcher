@@ -1241,6 +1241,8 @@
   "ui.downloads.catalog.install_all": "全部安装（{0} 个）",
   "ui.downloads.catalog.no_results": "没有找到符合条件的内容",
   "ui.downloads.catalog.pick_source": "请在上方选择至少一个来源",
+  "ui.downloads.catalog.plugin_loading": "正在读取插件发送的内容",
+  "ui.downloads.catalog.plugin_no_results": "插件发送的项目都没找到",
   "ui.downloads.catalog.total_one": "共 {0} 个",
   "ui.downloads.catalog.total_other": "共 {0} 个",
   "ui.downloads.changelog.show_more": "显示更多",

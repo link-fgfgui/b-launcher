@@ -2,6 +2,7 @@
 #include "ui/imgui/screens/downloads/SourceMarks.h"
 #include "ui/imgui/screens/shell/Page.h"
 #include "app/downloads/Modrinth.h"
+#include "app/downloads/PluginFeed.h"
 #include "app/system/Config.h"
 
 #include "ui/imgui/panel/NewUi.h"
@@ -317,6 +318,8 @@ namespace DownloadsScreen::detail {
                             if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)) {
                                 state.query.text = Ui::trim(text);
                                 state.query.page = 0;
+                                // Enter searches again, so whatever the extension sent makes way for the results.
+                                PluginFeed::clear();
                             }
                         },
                         "");
